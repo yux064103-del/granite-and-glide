@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Granite &amp; Glide — a curling game</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="wrap">
+  <canvas id="game" width="1280" height="720" aria-label="Granite and Glide curling game"></canvas>
+  <div id="overlay">
+    <div class="panel">
+      <h1>Granite <span>&amp;</span> Glide</h1>
+      <p class="tag">Draw to the button. Take out the shot stone. Sweep it home.</p>
+      <label class="diff">Opponent
+        <select id="difficulty">
+          <option value="casual">Casual</option>
+          <option value="club" selected>Club</option>
+          <option value="pro">Pro</option>
+        </select>
+      </label>
+      <button id="playBtn" type="button">▶&nbsp; Play / New match</button>
+      <p class="how">
+        <b>Aim</b> with the mouse &nbsp;·&nbsp; <b>A / D</b> set curl &nbsp;·&nbsp;
+        <b>Hold &amp; release</b> mouse or Space for power<br>
+        While your stone slides, <b>hold mouse / Space and move</b> to sweep:
+        sweeping makes it run farther and straighter.
+      </p>
+    </div>
+  </div>
+  <div id="endcard" hidden>
+    <div class="panel">
+      <h2 id="endTitle">Match over</h2>
+      <p id="endText"></p>
+      <button id="againBtn" type="button">▶&nbsp; Play again</button>
+    </div>
+  </div>
+</main>
+<script src="js/physics.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/render.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
