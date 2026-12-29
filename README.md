@@ -17,10 +17,35 @@ score, and a blank end keeps it. At the end of each end, the team with
 the stone closest to the button scores one point per stone closer than
 the opponent's best stone.
 
+## Features
+
+- **Full match rules**: 4 ends, 6 stones per team per end, hammer
+  (last stone) passing to the team that did not score, blank ends
+  keeping the hammer, hog-line removal, and closest-stone scoring.
+- **Shot caller**: while you aim, the game labels the shot you are
+  lining up — *Draw*, *Guard*, *Freeze*, *Take-out* or *Peel* — from
+  the simulated finish, the weight, and the stones it would meet.
+- **Readable scoreboard**: per-end score history grid, stones-remaining
+  pips for both teams, a badged hammer, a live "counting ×N" tag over
+  the house with the shot stone ringed, score count-up after each end,
+  and an end-summary card.
+- **Arena presentation**: spotlit pebbled ice with frost and light
+  reflections, crowd rows, fictional sponsor boards (Glacier Cola,
+  Northpeak, Aurora Air…), granite stones with shadows, highlights and
+  rotating handles, a glowing trajectory preview with target reticle,
+  sweep spray with streak trails, impact flash rings and settling
+  wobble on collisions, last-shot result banners ("Take-out!",
+  "On the button!", "Guard up"…), and confetti on a scored end and a
+  match win. All art is original and drawn in code; all sound is
+  synthesized WebAudio.
+- **CPU opponent** at Casual / Club / Pro difficulty that draws,
+  guards and takes out by simulating the same physics you get.
+
 ## How to play
 
 - **Aim** with the mouse. The dotted line previews the stone's path,
-  including curl, and the ring marks where it would stop.
+  including curl, the reticle marks where it would stop, and the shot
+  caller names the shot.
 - **A / D** (or Q / E) set the curl: direction and amount of bend.
   More curl lets you swing around guards; the handle rotates as the
   stone slides so you can see the turn working.
@@ -50,11 +75,13 @@ game/
   js/physics.js     friction, curl, elastic collisions, scoring
   js/ai.js          opponent: draws, guards, take-outs (aim solved by
                     simulating the same physics, plus difficulty error)
-  js/render.js      canvas drawing: ice, house, stones, HUD, effects
+  js/render.js      canvas drawing: arena, boards, crowd, ice, house,
+                    stones, scoreboard HUD, banners, effects
   js/input.js       mouse / touch / keyboard, canvas coordinates
   js/audio.js       synthesized WebAudio: slide rumble, brush scrub,
                     granite clicks, scoring chimes (no audio files)
-  js/main.js        game state, turn flow, match rules, main loop
+  js/main.js        game state, turn flow, match rules, shot caller,
+                    result banners, main loop
 screenshots/        rendered captures (demo states ?demo=1..4)
 tools/              screenshot capture script (Chrome DevTools Protocol)
 ```
