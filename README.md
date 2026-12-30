@@ -29,15 +29,18 @@ the opponent's best stone.
   pips for both teams, a badged hammer, a live "counting ×N" tag over
   the house with the shot stone ringed, score count-up after each end,
   and an end-summary card.
-- **Arena presentation**: spotlit pebbled ice with frost and light
-  reflections, crowd rows, fictional sponsor boards (Glacier Cola,
-  Northpeak, Aurora Air…), granite stones with shadows, highlights and
-  rotating handles, a glowing trajectory preview with target reticle,
-  sweep spray with streak trails, impact flash rings and settling
-  wobble on collisions, last-shot result banners ("Take-out!",
-  "On the button!", "Guard up"…), and confetti on a scored end and a
-  match win. All art is original and drawn in code; all sound is
-  synthesized WebAudio.
+- **Last-stone drama**: the hammer's last stone of the final end gets
+  its own "LAST STONE!" banner — everything rides on one take-out or
+  draw, with both sweepers working the stone home.
+- **Arena presentation**: spotlit pebbled ice with a house at both
+  ends, frost and light reflections, crowd rows, clean rink boards,
+  big granite stones with shadows and rotating handles, two sweepers
+  and a deliverer on the ice, a fading trail ribbon behind every
+  sliding stone, ice shards bursting off take-out impacts, a glowing
+  trajectory preview with target reticle, clean brush streaks, result
+  banners ("Take-out!", "On the button!", "Guard up"…), and confetti
+  on a scored end and a match win. All art is original and drawn in
+  code; all sound is synthesized WebAudio.
 - **CPU opponent** at Casual / Club / Pro difficulty that draws,
   guards and takes out by simulating the same physics you get.
 
