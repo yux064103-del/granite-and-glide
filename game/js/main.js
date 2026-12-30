@@ -17,7 +17,7 @@
   var MIN_SPEED = 170, MAX_SPEED = 560;
   var state = {
     phase: 'attract',           // attract|aim|charge|sliding|aiWait|pause|over|demo
-    stones: [], particles: [],
+    stones: [], particles: [], trail: [],
     end: 1, totalEnds: 4, stonesPerTeam: 6,
     score: { you: 0, cpu: 0 }, endScores: [],
     hammer: 'you', current: 'you',
@@ -81,20 +81,55 @@
     state.endScores = [{ you: 2, cpu: 0 }, { you: 1, cpu: 2 }];
     state.hammer = 'you'; state.left = { you: 2, cpu: 3 };
   }
+  /* Deterministic scatter for frozen demo scenes (no Math.random, so
+     the screenshots are the same render every capture). */
+  function demoRnd(i, salt) {
+    var v = Math.sin(i * 127.1 + (salt || 0) * 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  }
   function seedTrail(x0, x1, y) {
-    // Frozen sweep spray: blue ice dust, white flecks, gold sparks,
-    // each with a backward streak so the brush motion reads in a still.
+    // Clean brush streaks: three tidy lanes of short white/blue dashes
+    // swept along the stone's line, denser near the brush. A brush
+    // trail you can read in a thumbnail, not a cloud of debris.
     state.particles = [];
-    for (var i = 0; i < 230; i++) {
-      var t = i / 230;
+    for (var i = 0; i < 84; i++) {
+      var t = i / 84;
+      var lane = (i % 3) - 1;
       state.particles.push({
-        x: x0 + (x1 - x0) * t + (Math.random() - 0.5) * 26,
-        y: y + Math.sin(t * 11) * 14 + (Math.random() - 0.5) * 18,
-        r: 2 + Math.random() * 4.8, life: 0.55 + t * 0.45,
-        vx: -140 - Math.random() * 100, vy: (Math.random() - 0.5) * 60,
-        kind: i % 7 === 0 ? 2 : (i % 3 === 0 ? 1 : 0)
+        x: x0 + (x1 - x0) * t + (demoRnd(i, 1) - 0.5) * 10,
+        y: y + lane * 10 + Math.sin(t * 9) * 5 + (demoRnd(i, 2) - 0.5) * 5,
+        r: 1.6 + demoRnd(i, 3) * 2.4, life: 0.45 + t * 0.55,
+        vx: -190, vy: lane * 14,
+        kind: i % 2 ? 1 : 0
       });
     }
+  }
+  /* The sliding stone's journey, frozen as trail points along a
+     curling arc from the hack to (x1, y1). */
+  function seedStoneTrail(x1, y1, bend) {
+    state.trail = [];
+    for (var i = 0; i <= 42; i++) {
+      var t = i / 42;
+      state.trail.push({
+        x: S.hackX + (x1 - S.hackX) * t,
+        y: S.centerY + (y1 - S.centerY) * t + Math.sin(t * Math.PI) * (bend || 0)
+      });
+    }
+  }
+  /* Ice shards bursting off a take-out impact at (x, y). */
+  function seedImpact(x, y) {
+    for (var i = 0; i < 46; i++) {
+      var a = demoRnd(i, 7) * 6.283;
+      var d = 14 + demoRnd(i, 8) * 74;
+      state.particles.push({
+        x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * 0.82,
+        r: 2 + demoRnd(i, 9) * 3.6, life: 0.55 + demoRnd(i, 10) * 0.45,
+        vx: Math.cos(a) * 240, vy: Math.sin(a) * 200,
+        kind: 3
+      });
+    }
+    state.rings = [{ x: x, y: y, t: 0.30, max: 0.45 },
+                   { x: x, y: y, t: 0.42, max: 0.45 }];
   }
   function seedConfetti() {
     // Deterministic celebration scatter over the house for demo 4.
@@ -110,57 +145,108 @@
       });
     }
   }
+  /* Four screenshot scenes, each a different moment of a match:
+     1 cover — the last stone of the match, take-out impact in the house
+     2 aiming a draw around a guard, shot caller labelling it
+     3 sweeping a running stone, brush streaks and both sweepers working
+     4 final-end settlement: counting stones, summary card, confetti
+     Scores, ends and stone counts differ in every scene. */
   function setupDemo(n) {
     state.demo = n;
-    seedMidEnd();
-    state.power = 0.36; state.spin = -0.9; state.aimAngle = 0.09;
-    state.displayScore = { you: state.score.you, cpu: state.score.cpu };
+    overlay.style.display = 'none';
+    state.phase = 'demo';
+    state.preview = null; state.banner = null; state.summary = false;
+    state.scorePop = ''; state.sweeping = false;
+    state.deliveryStone = null; state.activeStone = null;
+    state.brush.visible = false; state.particles = []; state.trail = [];
+    state.rings = []; state.confetti = [];
     if (n === 1) {
-      state.phase = 'demo';
-      state.deliveryStone = makeStone('you', S.hackX, S.centerY, 0.4);
-      say('End 3 — you hold the hammer, down to the last stones.',
-          'Press Play / New match to start your own match.');
-      updatePreview();
+      // LAST STONE: final end, you trail 4-5, CPU counting two, your
+      // hammer stone is smashing into the shot stone on the button.
+      state.end = 4; state.score = { you: 4, cpu: 5 };
+      state.endScores = [{ you: 2, cpu: 0 }, { you: 0, cpu: 3 }, { you: 2, cpu: 2 }];
+      state.hammer = 'you'; state.left = { you: 0, cpu: 0 };
+      state.stones = [
+        makeStone('cpu', S.teeX - 34, S.centerY + 3, 2.1),    // shot stone
+        makeStone('cpu', S.teeX + 58, S.centerY - 65, 0.2),   // second count
+        makeStone('you', S.teeX + 66, S.centerY + 78, 1.2),
+        makeStone('you', S.teeX - 128, S.centerY + 88, 2.8),
+        makeStone('cpu', S.hogX + 150, S.centerY - 97, 1.7),  // guard
+        makeStone('you', S.hogX + 100, S.centerY + 105, 0.6)  // guard
+      ];
+      var hit = makeStone('you', S.teeX - 84, S.centerY + 33, 1.1);
+      hit.vx = 210; hit.vy = -72; hit.spin = 0.5;
+      hit.wobble = 0.9; hit.wobblePhase = 0.2;
+      state.stones.push(hit); state.activeStone = hit;
+      state.sweeping = true;
+      state.brush = { x: hit.x + 30, y: hit.y - 46, visible: true, angle: -0.3 };
+      seedStoneTrail(hit.x, hit.y, -52);
+      seedTrail(700, hit.x + 24, hit.y - 4);
+      seedImpact(S.teeX - 58, S.centerY + 16);
+      showBanner('LAST STONE!', 'Take out the shot stone — steal 2 and win the match.',
+                 'you', 99);
+      say('Final end, last stone — CPU counting 2. One take-out wins it.',
+          'Hammer stone at hit weight · sweepers on it all the way home');
     } else if (n === 2) {
-      overlay.style.display = 'none';
-      state.phase = 'demo';
+      // AIM: end 2, you lead 1-0, drawing around the guard.
+      state.end = 2; state.score = { you: 1, cpu: 0 };
+      state.endScores = [{ you: 1, cpu: 0 }];
+      state.hammer = 'cpu'; state.left = { you: 4, cpu: 4 };
+      state.stones = [
+        makeStone('cpu', S.teeX + 30, S.centerY - 35, 2.1),
+        makeStone('you', S.teeX - 72, S.centerY + 55, 1.2),
+        makeStone('cpu', S.hogX + 148, S.centerY - 65, 0.2),  // guard
+        makeStone('you', S.hogX + 78, S.centerY + 90, 2.8)
+      ];
+      state.power = 0.34; state.spin = -0.72; state.aimAngle = 0.062;
       state.deliveryStone = makeStone('you', S.hackX, S.centerY, 0.4);
       say('Your stone — draw around the guard to the button.',
           'Aim with the mouse · A/D curl · hold & release for power');
       updatePreview();
     } else if (n === 3) {
-      overlay.style.display = 'none';
-      state.phase = 'demo'; state.sweeping = true;
-      var s = makeStone('you', 782, 302, 1.1);
-      s.vx = 150; s.spin = 0.62; s.wobble = 0.7; s.wobblePhase = 0.4;
+      // SWEEP: end 3, you trail 2-4, stone running with both sweepers.
+      state.end = 3; state.score = { you: 2, cpu: 4 };
+      state.endScores = [{ you: 1, cpu: 2 }, { you: 1, cpu: 2 }];
+      state.hammer = 'you'; state.left = { you: 2, cpu: 3 };
+      state.stones = [
+        makeStone('cpu', S.teeX - 18, S.centerY - 15, 2.1),
+        makeStone('you', S.teeX + 66, S.centerY + 45, 1.2),
+        makeStone('cpu', S.teeX + 92, S.centerY - 65, 0.2),
+        makeStone('you', S.hogX + 138, S.centerY + 105, 2.8)
+      ];
+      var s = makeStone('you', 762, 300, 1.1);
+      s.vx = 175; s.vy = 18; s.spin = 0.62; s.wobble = 0.5; s.wobblePhase = 0.4;
       state.stones.push(s); state.activeStone = s;
-      state.brush = { x: 830, y: 286, visible: true, angle: -0.15 };
-      seedTrail(460, 820, 292);
+      state.sweeping = true;
+      state.brush = { x: 814, y: 284, visible: true, angle: -0.12 };
+      seedStoneTrail(s.x, s.y, 42);
+      seedTrail(540, 800, 290);
       say('Sweeping! The stone runs farther and holds its line.',
           'Hold mouse / Space and move to sweep your stone.');
     } else if (n === 4) {
-      overlay.style.display = 'none';
-      state.phase = 'demo';
+      // SETTLEMENT: final end scored, you win the match 6-5.
+      state.end = 4; state.score = { you: 6, cpu: 5 };
+      state.endScores = [{ you: 2, cpu: 0 }, { you: 0, cpu: 3 },
+                         { you: 2, cpu: 2 }, { you: 2, cpu: 0 }];
+      state.hammer = 'cpu'; state.left = { you: 0, cpu: 0 };
       state.stones = [
-        makeStone('you', S.teeX - 6, S.centerY + 10, 0.5),
-        makeStone('you', S.teeX + 52, S.centerY - 40, 2.4),
-        makeStone('cpu', S.teeX + 88, S.centerY + 48, 1.1),
-        makeStone('cpu', S.teeX - 118, S.centerY - 84, 0.1),
-        makeStone('you', S.hogX + 150, S.centerY + 110, 2.9)
+        makeStone('you', S.teeX - 4, S.centerY + 7, 0.5),     // on the button
+        makeStone('you', S.teeX + 54, S.centerY - 47, 2.4),   // second count
+        makeStone('cpu', S.teeX + 90, S.centerY + 65, 1.1),
+        makeStone('cpu', S.teeX - 112, S.centerY - 79, 0.1),
+        makeStone('you', S.hogX + 150, S.centerY + 113, 2.9),
+        makeStone('cpu', S.teeX - 172, S.centerY - 42, 1.7)
       ];
       state.stones[0].wobble = 0.8; state.stones[0].wobblePhase = 0.25;
-      state.left = { you: 0, cpu: 0 };
-      state.endScores = [{ you: 2, cpu: 0 }, { you: 1, cpu: 2 }, { you: 2, cpu: 0 }];
-      state.score = { you: 5, cpu: 2 }; state.hammer = 'cpu';
-      state.displayScore = { you: 5, cpu: 2 };
       state.scorePop = '+2'; state.scorePopTeam = 'you';
       state.summary = true;
-      state.rings = [{ x: S.teeX - 6, y: S.centerY + 10, t: 0.34, max: 0.45 }];
+      state.rings = [{ x: S.teeX - 4, y: S.centerY + 7, t: 0.34, max: 0.45 }];
       seedConfetti();
-      showBanner('YOU SCORE 2!', 'Hammer passes to the CPU for end 4.', 'you', 99);
-      say('End 3: you score 2. Hammer passes to the CPU.',
+      showBanner('YOU WIN 6–5!', 'Two on the button in the final end.', 'you', 99);
+      say('Final end: you score 2 and take the match 6–5.',
           'Closest stone scores — one point per stone inside the count.');
     }
+    state.displayScore = { you: state.score.you, cpu: state.score.cpu };
   }
 
   /* ---------- match flow ---------- */
@@ -228,7 +314,16 @@
     state.deliveryStone = null;
     state.preview = null;
     state.phase = 'sliding';
+    state.trail = [{ x: s.x, y: s.y }];
     state.aiSweep = team === 'cpu' && Math.random() < 0.8;
+    // The signature moment: hammer's last stone of the final end.
+    var lastStone = state.end === state.totalEnds &&
+                    state.left[team] === 0 && state.hammer === team;
+    if (lastStone) {
+      showBanner('LAST STONE!',
+        team === 'you' ? 'Everything rides on this one — sweep it home.'
+                       : 'CPU hammer, last stone of the match.', team, 2.6);
+    }
     if (label) say(label, team === 'you'
       ? 'Hold mouse / Space and move to sweep — farther and straighter!'
       : '');
@@ -448,12 +543,14 @@
 
   /* ---------- per-frame update ---------- */
   function spawnSweepParticles(x, y) {
-    for (var i = 0; i < 5; i++) {
+    // Clean brush streaks in three lanes, swept backward in tidy dashes.
+    for (var i = 0; i < 4; i++) {
+      var lane = (i % 3) - 1;
       state.particles.push({
-        x: x + (Math.random() - 0.5) * 52, y: y + 8 + Math.random() * 10,
-        r: 1.8 + Math.random() * 4.2, life: 0.95,
-        vx: -70 - Math.random() * 90, vy: (Math.random() - 0.5) * 70,
-        kind: Math.random() < 0.14 ? 2 : (Math.random() < 0.4 ? 1 : 0)
+        x: x + (Math.random() - 0.5) * 40, y: y + 6 + lane * 9,
+        r: 1.5 + Math.random() * 2.2, life: 0.8,
+        vx: -170 - Math.random() * 50, vy: lane * 16,
+        kind: Math.random() < 0.12 ? 2 : (Math.random() < 0.5 ? 1 : 0)
       });
     }
     if (state.particles.length > 560) {
@@ -542,10 +639,18 @@
         state.brush.angle = Math.atan2(s.vy, s.vx);
         if (state.sweeping) spawnSweepParticles(state.brush.x, state.brush.y);
       } else state.brush.visible = false;
+      // Record the stone's journey for the fading trail ribbon.
+      if (s && speed > 8) {
+        var lastPt = state.trail[state.trail.length - 1];
+        if (!lastPt || Math.hypot(s.x - lastPt.x, s.y - lastPt.y) > 14) {
+          state.trail.push({ x: s.x, y: s.y });
+          if (state.trail.length > 90) state.trail.shift();
+        }
+      }
       C.stepWorld(state.stones, dt, state.sweeping ? s : null,
         function (impact, x, y) {
           C.audioClick(impact);
-          // Impact flash ring + spark burst; struck stones wobble.
+          // Impact flash ring + ice shards; struck stones wobble.
           state.rings.push({ x: x, y: y, t: 0.45, max: 0.45 });
           state.stones.forEach(function (st) {
             if (st.inPlay && Math.hypot(st.x - x, st.y - y) < C.STONE_R * 2.2) {
@@ -553,11 +658,13 @@
               st.wobblePhase = 0;
             }
           });
-          for (var i = 0; i < 14; i++) {
+          for (var i = 0; i < 22; i++) {
+            var a = Math.random() * 6.283;
+            var sp = 60 + Math.random() * Math.min(260, impact * 1.6);
             state.particles.push({
-              x: x, y: y, r: 1.5 + Math.random() * 3, life: 0.75,
-              vx: (Math.random() - 0.5) * 190, vy: (Math.random() - 0.5) * 190,
-              kind: i % 3 === 0 ? 2 : 1
+              x: x, y: y, r: 1.6 + Math.random() * 3.2, life: 0.8,
+              vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.85,
+              kind: i % 4 === 0 ? 2 : 3
             });
           }
         });
@@ -576,16 +683,12 @@
   var demo = parseInt(params.get('demo') || '0', 10);
   if (demo >= 1 && demo <= 4) setupDemo(demo);
   else {
-    seedMidEnd();
-    state.phase = 'attract';
-    state.power = 0.36; state.spin = -0.9; state.aimAngle = 0.09;
-    state.displayScore = { you: state.score.you, cpu: state.score.cpu };
-    state.deliveryStone = makeStone('you', S.hackX, S.centerY, 0.4);
-    say('End 3 — you hold the hammer, down to the last stones.',
+    // Attract: the last-stone take-out scene frozen behind the menu,
+    // house and impact clear of the panel on the right of the sheet.
+    setupDemo(1);
+    overlay.style.display = '';
+    say('Final end, last stone — CPU counting 2. One take-out wins it.',
         'Press Play / New match to start your own match.');
-    state.phase = 'demo'; state.demo = 1;   // frozen attract scene
-    updatePreview();
-    // Play button still starts a real match from here.
     document.getElementById('playBtn').addEventListener('click', function () {
       state.demo = 0;
     });

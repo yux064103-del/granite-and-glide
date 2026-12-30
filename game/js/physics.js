@@ -15,7 +15,7 @@
     houseR: 124,                                       // 12-foot ring radius
     sideTop: 128, sideBottom: 602                     // sidelines (stone centre)
   };
-  C.STONE_R = 19;
+  C.STONE_R = 23;   // big granite: readable at thumbnail size, chunky hits
   C.FRICTION = 52;          // px/s^2 deceleration on clean ice
   C.SWEEP_FRICTION = 0.52;  // friction multiplier while sweeping
   C.SWEEP_CURL = 0.32;      // curl multiplier while sweeping

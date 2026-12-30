@@ -1,8 +1,11 @@
 /* render.js — all canvas drawing: arena, ice, house, stones, HUD, effects.
    Everything is drawn in code (no image assets): a spotlit sheet with
-   crowd rows and fictional sponsor boards, pebbled ice, granite stones
-   with rotating handles, trajectory preview, sweep spray, impact rings,
-   result banners, confetti and a scoreboard with per-end history. */
+   crowd rows and clean rink boards, pebbled ice, big granite stones
+   with rotating handles, two sweepers and a deliverer drawn as little
+   rink figures, a fading stone trail, impact ice shards, trajectory
+   preview, clean sweep streaks, result banners, confetti and a
+   scoreboard with per-end history. The signature moment is the last
+   stone of the match: banner, trail and shards all sell the take-out. */
 (function () {
   'use strict';
   var C = window.CURL = window.CURL || {};
@@ -31,15 +34,10 @@
       rx: 60 + rnd() * 130, ry: 14 + rnd() * 26, a: 0.05 + rnd() * 0.07 });
   }
 
-  /* Fictional arena sponsors (all names invented for this game). */
-  var BOARDS_TOP = [
-    ['GLACIER COLA', '#b03030'], ['NORTHPEAK', '#14666b'], ['AURORA AIR', '#2b3a8f'],
-    ['FROSTLINE', '#1d6fb8'], ['TUNDRA TIRES', '#37424e'], ['POLARIS BANK', '#123a63']
-  ];
-  var BOARDS_BOT = [
-    ['SUMMIT SNACKS', '#8f5a1d'], ['ICEBOX', '#1d6fb8'], ['NORTHPEAK', '#14666b'],
-    ['GLACIER COLA', '#b03030'], ['AURORA AIR', '#2b3a8f'], ['FROSTLINE', '#14666b']
-  ];
+  /* Clean rink boards: one quiet strip each side, no sponsor clutter.
+     The boards carry the game's own name and its signature moment. */
+  var BOARD_WORDS = ['GRANITE & GLIDE', 'LAST STONE', 'SWEEP IT HOME',
+                     'GRANITE & GLIDE', 'LAST STONE', 'DRAW TO THE BUTTON'];
 
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -58,19 +56,22 @@
   }
 
   /* ---------- arena + ice ---------- */
-  function drawBoards(ctx, boards, y) {
-    var w = (S.right - S.left) / boards.length;
+  function drawBoards(ctx, y, flip) {
     ctx.save();
-    ctx.font = '800 15px ' + FONT;
+    // One deep-teal board with a gold kick strip; words spaced quietly.
+    var g = ctx.createLinearGradient(0, y, 0, y + 26);
+    g.addColorStop(0, flip ? '#0d2f45' : '#14506e');
+    g.addColorStop(1, flip ? '#14506e' : '#0d2f45');
+    ctx.fillStyle = g;
+    ctx.fillRect(S.left, y, S.right - S.left, 26);
+    ctx.fillStyle = 'rgba(255,184,77,0.85)';
+    ctx.fillRect(S.left, flip ? y : y + 23, S.right - S.left, 3);
+    ctx.font = '800 13px ' + FONT;
     ctx.textAlign = 'center';
-    boards.forEach(function (b, idx) {
-      var x = S.left + idx * w;
-      ctx.fillStyle = b[1];
-      ctx.fillRect(x + 1, y, w - 2, 26);
-      ctx.fillStyle = 'rgba(255,255,255,0.16)';
-      ctx.fillRect(x + 1, y, w - 2, 5);            // board top highlight
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.fillText('◆ ' + b[0] + ' ◆', x + w / 2, y + 18);
+    var w = (S.right - S.left) / BOARD_WORDS.length;
+    BOARD_WORDS.forEach(function (word, idx) {
+      ctx.fillStyle = idx % 2 ? 'rgba(255,217,138,0.92)' : 'rgba(238,244,250,0.88)';
+      ctx.fillText(word, S.left + idx * w + w / 2, y + 17);
     });
     ctx.restore();
   }
@@ -128,6 +129,16 @@
       circle(ctx, p.x, p.y, p.r);
     });
 
+    // Far house at the delivery end, faint under the hack: a real sheet
+    // has a house at both ends, and it fills the quiet half of the ice.
+    [[96, 'rgba(46,111,183,0.20)'], [64, 'rgba(246,250,252,0.55)'],
+     [36, 'rgba(207,59,49,0.20)'], [12, 'rgba(246,250,252,0.6)']].forEach(function (ring) {
+      ctx.fillStyle = ring[1];
+      circle(ctx, S.hackX, S.centerY, ring[0]);
+      ctx.strokeStyle = 'rgba(25,60,95,0.16)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(S.hackX, S.centerY, ring[0], 0, 6.284); ctx.stroke();
+    });
+
     // House rings (12ft blue, 8ft white, 4ft red, button) with shading.
     var rings = [[S.houseR, '#2e6fb7'], [86, '#f6fafc'], [48, '#cf3b31'], [15, '#f6fafc']];
     rings.forEach(function (ring) {
@@ -168,9 +179,9 @@
     ctx.fillStyle = vg; ctx.fillRect(S.left, S.top, S.right - S.left, S.bottom - S.top);
     ctx.restore();
 
-    // Sponsor boards in the margins beyond the sidelines.
-    drawBoards(ctx, BOARDS_TOP, S.top + 1);
-    drawBoards(ctx, BOARDS_BOT, S.bottom - 27);
+    // Clean rink boards in the margins beyond the sidelines.
+    drawBoards(ctx, S.top + 1, false);
+    drawBoards(ctx, S.bottom - 27, true);
 
     // Floodlight cones from the top corners.
     ctx.save();
@@ -231,20 +242,20 @@
     // Running band + top cap + specular crescent.
     ctx.strokeStyle = 'rgba(235,242,248,0.55)'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(0, 0, r - 3.5, 0, 6.284); ctx.stroke();
-    var cap = ctx.createRadialGradient(-4, -5, 2, 0, 0, 12);
+    var cap = ctx.createRadialGradient(-4, -5, 2, 0, 0, 14);
     cap.addColorStop(0, '#d3dde5'); cap.addColorStop(1, '#93a2ae');
-    ctx.fillStyle = cap; circle(ctx, 0, 0, 11.5);
+    ctx.fillStyle = cap; circle(ctx, 0, 0, 13.5);
     ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(0, 0, r - 6, Math.PI * 1.05, Math.PI * 1.45); ctx.stroke();
     // Handle (rotates with the stone, so the curl is visible).
     ctx.rotate(s.angle);
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    roundRect(ctx, -13, -1.5, 26, 6.8, 3.4); ctx.fill();
+    roundRect(ctx, -15, -1.5, 30, 7.6, 3.8); ctx.fill();
     ctx.fillStyle = C.TEAM_COLORS[s.team];
-    roundRect(ctx, -13, -3.6, 26, 7.2, 3.6); ctx.fill();
+    roundRect(ctx, -15, -4, 30, 8, 4); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    roundRect(ctx, -12, -3.2, 24, 2.2, 1.1); ctx.fill();
-    ctx.fillStyle = '#eef3f7'; circle(ctx, 0, 0, 3.2);
+    roundRect(ctx, -14, -3.6, 28, 2.4, 1.2); ctx.fill();
+    ctx.fillStyle = '#eef3f7'; circle(ctx, 0, 0, 3.6);
     ctx.restore();
     if (mark === 2) {
       ctx.save();
@@ -302,8 +313,20 @@
     ctx.save();
     ctx.lineCap = 'round';
     (state.particles || []).forEach(function (p) {
-      var rgb = PARTICLE_COLORS[p.kind || 0];
       var a = Math.max(0, Math.min(1, p.life));
+      if (p.kind === 3) {
+        // Impact ice shard: a bright little triangle flying off the hit.
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(Math.atan2(p.vy || 0, p.vx || 1));
+        ctx.fillStyle = 'rgba(235,248,255,' + (a * 0.95).toFixed(2) + ')';
+        ctx.beginPath();
+        ctx.moveTo(p.r * 2.1, 0); ctx.lineTo(-p.r, -p.r * 0.8);
+        ctx.lineTo(-p.r * 0.4, p.r * 0.9); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        return;
+      }
+      var rgb = PARTICLE_COLORS[p.kind || 0];
       // Streak tail opposite the spray direction, plus a bright head.
       ctx.strokeStyle = 'rgba(' + rgb + ',' + (a * 0.55).toFixed(2) + ')';
       ctx.lineWidth = Math.max(1, p.r * 0.7);
@@ -312,6 +335,99 @@
       circle(ctx, p.x, p.y, p.r);
     });
     ctx.restore();
+  }
+
+  /* Fading ribbon behind the sliding stone: its whole journey on the
+     ice, so a still frame shows where the shot came from and how it
+     curled. Points are recorded while the stone slides. */
+  function drawStoneTrail(ctx, state) {
+    var pts = state.trail || [];
+    if (pts.length < 2) return;
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (var i = 1; i < pts.length; i++) {
+      var t = i / pts.length;
+      ctx.strokeStyle = 'rgba(70,150,210,' + (0.05 + t * 0.30).toFixed(2) + ')';
+      ctx.lineWidth = 3 + t * 10;
+      line(ctx, pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    pts.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* One rink figure seen from above-ish: head, team jacket, legs in a
+     skating stride, and a broom reaching to (bx, by) when sweeping.
+     dir is +1 facing right (down the sheet), -1 facing left. */
+  function drawFigure(ctx, x, y, team, dir, lean, broomTo) {
+    var jacket = C.TEAM_COLORS[team];
+    ctx.save();
+    ctx.translate(x, y);
+    // Shadow.
+    ctx.fillStyle = 'rgba(25,55,85,0.28)';
+    ctx.beginPath(); ctx.ellipse(5, 16, 20, 8, 0, 0, 6.284); ctx.fill();
+    // Legs in a skating stride: front knee bent, back leg trailing.
+    ctx.strokeStyle = '#22303e'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    line(ctx, 0, 4, dir * 9, 12); line(ctx, dir * 9, 12, dir * 11, 23);
+    line(ctx, 0, 4, -dir * 11, 13); line(ctx, -dir * 11, 13, -dir * 17, 21);
+    ctx.fillStyle = '#10181f';
+    circle(ctx, dir * 13, 24, 4); circle(ctx, -dir * 19, 22, 4);
+    // Jacket torso, leaning into the sweep.
+    ctx.save();
+    ctx.rotate(dir * (lean || 0));
+    var g = ctx.createLinearGradient(0, -20, 0, 12);
+    g.addColorStop(0, jacket); g.addColorStop(0.75, jacket);
+    g.addColorStop(1, '#1c2b3a');
+    ctx.fillStyle = g;
+    roundRect(ctx, -11, -18, 22, 30, 10); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillRect(-11, -5, 22, 4.5);             // team stripe
+    ctx.restore();
+    // Head with a team cap.
+    ctx.fillStyle = '#e8b48c'; circle(ctx, dir * 3, -24, 8);
+    ctx.fillStyle = jacket;
+    ctx.beginPath(); ctx.arc(dir * 3, -25, 8.4, Math.PI * 1.02, Math.PI * 2.02);
+    ctx.closePath(); ctx.fill();
+    ctx.fillRect(dir * 3 + (dir > 0 ? 2 : -13), -27, 11, 3.4);  // cap brim
+    // Arms to the broom, or tucked when just standing by.
+    ctx.strokeStyle = jacket; ctx.lineWidth = 6;
+    if (broomTo) {
+      var bx = broomTo.x - x, by = broomTo.y - y;
+      line(ctx, dir * 6, -8, bx * 0.45, by * 0.45 - 6);
+      line(ctx, dir * 2, 0, bx * 0.72, by * 0.72 - 2);
+    } else {
+      line(ctx, dir * 8, -8, dir * 14, 6);
+      line(ctx, -dir * 8, -8, -dir * 13, 5);
+    }
+    ctx.restore();
+  }
+
+  /* The people on the ice: two sweepers work the sliding stone (or
+     wait beside the delivery stone while aiming), and the deliverer
+     crouches at the hack. They follow the live stone, so the sheet
+     reads as a played sport, not stones on an empty diagram. */
+  function drawPeople(ctx, state) {
+    var active = state.activeStone;
+    var delivery = state.deliveryStone;
+    if (active && active.inPlay && state.phase !== 'demo' ||
+        active && active.inPlay && state.demo) {
+      var team = active.team;
+      var dir = (active.vx || 1) >= 0 ? 1 : -1;
+      var brush = state.brush && state.brush.visible
+        ? state.brush : { x: active.x + 46 * dir, y: active.y - 16 };
+      var work = state.sweeping ? 0.18 : 0.08;
+      drawFigure(ctx, active.x + 2 * dir, active.y - 74, team, dir, work, brush);
+      drawFigure(ctx, active.x + 20 * dir, active.y + 78, team, dir, work,
+                 { x: brush.x + 6, y: brush.y + 34 });
+    } else if (delivery) {
+      // Sweepers waiting down-sheet, deliverer low at the hack.
+      drawFigure(ctx, S.hackX + 128, S.centerY - 74, delivery.team, 1, 0.05, null);
+      drawFigure(ctx, S.hackX + 158, S.centerY + 78, delivery.team, 1, 0.05, null);
+      drawFigure(ctx, S.hackX - 44, S.centerY + 26, delivery.team, 1, 0.5,
+                 { x: delivery.x - 8, y: delivery.y + 10 });
+    }
   }
 
   function drawRings(ctx, state) {
@@ -357,11 +473,11 @@
     line(ctx, -56, -46, -68, -56);
     // Brush head + bristles.
     ctx.fillStyle = state.sweeping ? '#f08c1e' : '#2e6fb7';
-    roundRect(ctx, -32, -9, 64, 18, 7); ctx.fill();
+    roundRect(ctx, -26, -8, 52, 16, 6); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.4)';
-    roundRect(ctx, -30, -8, 60, 5, 2.5); ctx.fill();
+    roundRect(ctx, -24, -7, 48, 5, 2.5); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    for (var i = -26; i <= 26; i += 6.5) ctx.fillRect(i, 9, 3.6, 8);
+    for (var i = -21; i <= 21; i += 6) ctx.fillRect(i, 8, 3.4, 7);
     ctx.restore();
     if (state.sweeping) {
       ctx.save();
@@ -551,7 +667,7 @@
     ctx.font = '600 13px ' + FONT; ctx.fillStyle = '#8fb0ca';
     ctx.fillText(state.hint || '', 26, 706);
     if (state.phase === 'aim' || state.phase === 'charge' ||
-        (state.phase === 'demo' && state.demo <= 2)) {
+        (state.phase === 'demo' && state.demo === 2)) {
       drawPower(ctx, state);
       drawSpin(ctx, state);
     }
@@ -560,7 +676,7 @@
   /* Floating shot-type badge above the delivery stone while aiming. */
   function drawShotBadge(ctx, state) {
     var aiming = state.phase === 'aim' || state.phase === 'charge' ||
-                 (state.phase === 'demo' && state.demo <= 2);
+                 (state.phase === 'demo' && state.demo === 2);
     if (!aiming || !state.shotLabel) return;
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
@@ -591,13 +707,18 @@
     var b = state.banner;
     if (!b || b.t <= 0) return;
     var age = b.max - b.t;
-    var pop = age < 0.22 ? 0.8 + (age / 0.22) * 0.2 : 1;      // scale-in
+    var pop = b.max > 10 ? 1
+            : age < 0.22 ? 0.8 + (age / 0.22) * 0.2 : 1;      // scale-in
     var alpha = Math.min(1, b.t / 0.5);
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(640, 172); ctx.scale(pop, pop);
     ctx.font = '800 34px ' + FONT;
-    var w = Math.max(ctx.measureText(b.text).width + 64, 300);
+    var titleW = ctx.measureText(b.text).width + 64;
+    ctx.font = '600 15px ' + FONT;
+    var subW = b.sub ? ctx.measureText(b.sub).width + 56 : 0;
+    ctx.font = '800 34px ' + FONT;
+    var w = Math.max(titleW, subW, 300);
     var h = b.sub ? 84 : 62;
     ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 5;
     ctx.fillStyle = 'rgba(8,26,43,0.92)';
@@ -647,6 +768,7 @@
 
   C.render = function (ctx, state) {
     drawIce(ctx, state);
+    drawStoneTrail(ctx, state);
     drawTrajectory(ctx, state);
     drawParticles(ctx, state);
     var counting = countingStones(state);
@@ -658,6 +780,7 @@
     });
     if (state.deliveryStone) drawStone(ctx, state.deliveryStone, 1);
     drawRings(ctx, state);
+    drawPeople(ctx, state);
     drawBrush(ctx, state);
     drawConfetti(ctx, state);
     drawCountingTag(ctx, state);
