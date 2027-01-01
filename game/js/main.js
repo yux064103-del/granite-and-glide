@@ -1,5 +1,5 @@
 /* main.js — game state, turn flow, match rules, main loop.
-   Rules: 4 ends, 6 stones per team per end, alternating throws,
+   Rules: 8 ends, 8 stones per team per end (16 stones an end), alternating throws,
    hammer (last stone) passes to the team that did not score;
    a blank end keeps the hammer. Closest stone's team scores.
    Presentation state (shot-type label, result banner, impact rings,
@@ -18,11 +18,11 @@
   var state = {
     phase: 'attract',           // attract|aim|charge|sliding|aiWait|pause|over|demo
     stones: [], particles: [], trail: [],
-    end: 1, totalEnds: 4, stonesPerTeam: 6,
+    end: 1, totalEnds: 8, stonesPerTeam: 8,
     score: { you: 0, cpu: 0 }, endScores: [],
     hammer: 'you', current: 'you',
-    left: { you: 6, cpu: 6 },
-    difficulty: 'club',
+    left: { you: 8, cpu: 8 },
+    difficulty: 'club', venue: 0, rival: 'Skip Mara Voss',
     mouse: { x: 900, y: S.centerY },
     aimAngle: 0, power: 0.5, powerDir: 1, spin: 0.55,
     minSpeed: MIN_SPEED, maxSpeed: MAX_SPEED,
@@ -163,8 +163,8 @@
     if (n === 1) {
       // LAST STONE: final end, you trail 4-5, CPU counting two, your
       // hammer stone is smashing into the shot stone on the button.
-      state.end = 4; state.score = { you: 4, cpu: 5 };
-      state.endScores = [{ you: 2, cpu: 0 }, { you: 0, cpu: 3 }, { you: 2, cpu: 2 }];
+      state.venue = 0; C.setVenue(0); state.end = 8; state.score = { you: 7, cpu: 8 };
+      state.endScores = [{you:2,cpu:0},{you:0,cpu:3},{you:2,cpu:2},{you:1,cpu:0},{you:0,cpu:2},{you:2,cpu:1},{you:0,cpu:0}];
       state.hammer = 'you'; state.left = { you: 0, cpu: 0 };
       state.stones = [
         makeStone('cpu', S.teeX - 34, S.centerY + 3, 2.1),    // shot stone
@@ -185,13 +185,13 @@
       seedImpact(S.teeX - 58, S.centerY + 16);
       showBanner('LAST STONE!', 'Take out the shot stone — steal 2 and win the match.',
                  'you', 99);
-      say('Final end, last stone — CPU counting 2. One take-out wins it.',
+      say('End 8 of 8, last stone — Mara Voss counting 2. One take-out wins it.',
           'Hammer stone at hit weight · sweepers on it all the way home');
     } else if (n === 2) {
       // AIM: end 2, you lead 1-0, drawing around the guard.
-      state.end = 2; state.score = { you: 1, cpu: 0 };
-      state.endScores = [{ you: 1, cpu: 0 }];
-      state.hammer = 'cpu'; state.left = { you: 4, cpu: 4 };
+      state.venue = 1; C.setVenue(1); state.end = 5; state.score = { you: 4, cpu: 3 };
+      state.endScores = [{you:1,cpu:0},{you:0,cpu:2},{you:2,cpu:1},{you:1,cpu:0}];
+      state.hammer = 'cpu'; state.left = { you: 5, cpu: 5 };
       state.stones = [
         makeStone('cpu', S.teeX + 30, S.centerY - 35, 2.1),
         makeStone('you', S.teeX - 72, S.centerY + 55, 1.2),
@@ -200,14 +200,14 @@
       ];
       state.power = 0.34; state.spin = -0.72; state.aimAngle = 0.062;
       state.deliveryStone = makeStone('you', S.hackX, S.centerY, 0.4);
-      say('Your stone — draw around the guard to the button.',
+      say('Glacier Sheet, end 5 — draw around the guard to the button.',
           'Aim with the mouse · A/D curl · hold & release for power');
       updatePreview();
     } else if (n === 3) {
       // SWEEP: end 3, you trail 2-4, stone running with both sweepers.
-      state.end = 3; state.score = { you: 2, cpu: 4 };
-      state.endScores = [{ you: 1, cpu: 2 }, { you: 1, cpu: 2 }];
-      state.hammer = 'you'; state.left = { you: 2, cpu: 3 };
+      state.venue = 0; C.setVenue(0); state.end = 6; state.score = { you: 5, cpu: 6 };
+      state.endScores = [{you:1,cpu:2},{you:0,cpu:1},{you:2,cpu:0},{you:1,cpu:2},{you:1,cpu:1}];
+      state.hammer = 'you'; state.left = { you: 3, cpu: 4 };
       state.stones = [
         makeStone('cpu', S.teeX - 18, S.centerY - 15, 2.1),
         makeStone('you', S.teeX + 66, S.centerY + 45, 1.2),
@@ -221,13 +221,12 @@
       state.brush = { x: 814, y: 284, visible: true, angle: -0.12 };
       seedStoneTrail(s.x, s.y, 42);
       seedTrail(540, 800, 290);
-      say('Sweeping! The stone runs farther and holds its line.',
+      say('Aurora Sheet — sweeping! Fast ice, the stone holds its line.',
           'Hold mouse / Space and move to sweep your stone.');
     } else if (n === 4) {
       // SETTLEMENT: final end scored, you win the match 6-5.
-      state.end = 4; state.score = { you: 6, cpu: 5 };
-      state.endScores = [{ you: 2, cpu: 0 }, { you: 0, cpu: 3 },
-                         { you: 2, cpu: 2 }, { you: 2, cpu: 0 }];
+      state.venue = 2; C.setVenue(2); state.end = 8; state.score = { you: 9, cpu: 8 };
+      state.endScores = [{you:2,cpu:0},{you:0,cpu:3},{you:2,cpu:2},{you:1,cpu:0},{you:0,cpu:2},{you:2,cpu:1},{you:0,cpu:0},{you:2,cpu:0}];
       state.hammer = 'cpu'; state.left = { you: 0, cpu: 0 };
       state.stones = [
         makeStone('you', S.teeX - 4, S.centerY + 7, 0.5),     // on the button
@@ -242,8 +241,8 @@
       state.summary = true;
       state.rings = [{ x: S.teeX - 4, y: S.centerY + 7, t: 0.34, max: 0.45 }];
       seedConfetti();
-      showBanner('YOU WIN 6–5!', 'Two on the button in the final end.', 'you', 99);
-      say('Final end: you score 2 and take the match 6–5.',
+      showBanner('YOU WIN 9–8!', 'Two on the button in end 8 — Mara Voss beaten.', 'you', 99);
+      say('Midnight Sheet final: you score 2 and take the match 9–8.',
           'Closest stone scores — one point per stone inside the count.');
     }
     state.displayScore = { you: state.score.you, cpu: state.score.cpu };
@@ -254,6 +253,10 @@
     state.demo = 0;
     C.audioInit();
     state.difficulty = document.getElementById('difficulty').value;
+    var vEl = document.getElementById('venue');
+    state.venue = vEl ? parseInt(vEl.value, 10) : 0; C.setVenue(state.venue);
+    state.rival = { casual:'Skip Pip Anders', club:'Skip Mara Voss',
+                    pro:'Champion Ingrid Hale' }[state.difficulty];
     state.end = 1; state.score = { you: 0, cpu: 0 };
     state.displayScore = { you: 0, cpu: 0 };
     state.scorePop = ''; state.banner = null; state.summary = false;
@@ -687,7 +690,7 @@
     // house and impact clear of the panel on the right of the sheet.
     setupDemo(1);
     overlay.style.display = '';
-    say('Final end, last stone — CPU counting 2. One take-out wins it.',
+    say('End 8 of 8, last stone — Mara Voss counting 2. One take-out wins it.',
         'Press Play / New match to start your own match.');
     document.getElementById('playBtn').addEventListener('click', function () {
       state.demo = 0;
