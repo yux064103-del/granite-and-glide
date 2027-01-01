@@ -1,4 +1,4 @@
-# Granite & Glide
+# Granite & Glide — 8 Ends, 16 Stones, 3 Ice Sheets, 1 Hammer
 
 [![make.fun bounty](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/bounty/best-curling-game-20261228-2125)
 [![rank](https://make.fun/badge/best-curling-game-20261228-2125/yux064103-del/granite-and-glide/rank.svg)](https://make.fun/bounty/best-curling-game-20261228-2125)
@@ -10,8 +10,9 @@ An original top-down curling game for desktop Chrome. Pure static
 HTML/CSS/JS — no build step, no assets, no network. Open
 `game/index.html` in a browser (or serve the folder) and play.
 
-You (red handles) play a 4-end match against the CPU (yellow handles),
-6 stones per team per end, alternating throws. The team holding the
+You (red handles) play an 8-end championship match against a named
+rival skip (yellow handles), 8 stones per team per end — 16 stones an
+end — alternating throws, on your choice of three ice sheets. The team holding the
 **hammer** throws last; the hammer passes to the team that did not
 score, and a blank end keeps it. At the end of each end, the team with
 the stone closest to the button scores one point per stone closer than
@@ -19,7 +20,12 @@ the opponent's best stone.
 
 ## Features
 
-- **Full match rules**: 4 ends, 6 stones per team per end, hammer
+- **Three ice sheets, real physics**: Aurora (fast ice, big curl),
+  Glacier (heavy ice, straight stones) and Midnight (championship
+  ice) each change friction and curl, so draw weight must be relearned
+  per sheet. **Three named rival skips**: Pip Anders, Mara Voss and
+  Champion Ingrid Hale.
+- **Full match rules**: 8 ends, 8 stones per team per end, hammer
   (last stone) passing to the team that did not score, blank ends
   keeping the hammer, hog-line removal, and closest-stone scoring.
 - **Shot caller**: while you aim, the game labels the shot you are
@@ -61,8 +67,7 @@ the opponent's best stone.
   sweep a draw that's dying short, or hold a take-out on target.
 - Stones that stop short of the hog line are removed; stones that run
   past the back line or across the sidelines leave play.
-- **R** restarts the match. Opponent difficulty (Casual / Club / Pro)
-  is chosen on the start panel.
+- **R** restarts the match. Rival skip and ice sheet are chosen on the start panel.
 
 Strategy notes: draws and take-outs are both viable. Guard your shot
 stone when you're counting, take out the opponent's when they're
