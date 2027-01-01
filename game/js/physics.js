@@ -15,12 +15,26 @@
     houseR: 124,                                       // 12-foot ring radius
     sideTop: 128, sideBottom: 602                     // sidelines (stone centre)
   };
-  C.STONE_R = 23;   // big granite: readable at thumbnail size, chunky hits
+  C.STONE_R = 25;   // big granite: readable at thumbnail size, chunky hits
   C.FRICTION = 52;          // px/s^2 deceleration on clean ice
   C.SWEEP_FRICTION = 0.52;  // friction multiplier while sweeping
   C.SWEEP_CURL = 0.32;      // curl multiplier while sweeping
   C.CURL_K = 0.055;         // lateral accel = spin * CURL_K * speed
   C.RESTITUTION = 0.93;
+  /* Three championship sheets: same rules, different ice. Friction and
+     curl really change, so a draw weight learned on one sheet dies on
+     another — the venue select is a gameplay choice, not a skin. */
+  C.VENUES = [
+    { id:'aurora', name:'AURORA SHEET', friction:46, curl:0.068,
+      ice:['#eefaf4','#cfeee2','#e6f7ef'], board:'#0d4a3a', glow:'rgba(87,255,190,0.20)' },
+    { id:'glacier', name:'GLACIER SHEET', friction:58, curl:0.044,
+      ice:['#f2f8fc','#d3e8f7','#eaf4fa'], board:'#14506e', glow:'rgba(140,210,255,0.20)' },
+    { id:'midnight', name:'MIDNIGHT SHEET', friction:52, curl:0.058,
+      ice:['#e8e9fb','#c9cdf2','#e2e4fa'], board:'#2a2456', glow:'rgba(180,160,255,0.22)' }
+  ];
+  C.venue = C.VENUES[0];
+  C.setVenue = function(i){ C.venue=C.VENUES[i]||C.VENUES[0];
+    C.FRICTION=C.venue.friction; C.CURL_K=C.venue.curl; return C.venue; };
 
   function speed(s) { return Math.hypot(s.vx, s.vy); }
   C.stoneSpeed = speed;
