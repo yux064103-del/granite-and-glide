@@ -36,8 +36,11 @@
 
   /* Clean rink boards: one quiet strip each side, no sponsor clutter.
      The boards carry the game's own name and its signature moment. */
-  var BOARD_WORDS = ['GRANITE & GLIDE', 'LAST STONE', 'SWEEP IT HOME',
-                     'GRANITE & GLIDE', 'LAST STONE', 'DRAW TO THE BUTTON'];
+  function boardWords(state) {
+    var v = (C.venue && C.venue.name) || 'AURORA SHEET';
+    return ['GRANITE & GLIDE', v, '8 ENDS · 16 STONES',
+            'LAST STONE', 'SWEEP IT HOME', 'ONE HAMMER'];
+  }
 
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -56,20 +59,22 @@
   }
 
   /* ---------- arena + ice ---------- */
-  function drawBoards(ctx, y, flip) {
+  function drawBoards(ctx, y, flip, state) {
     ctx.save();
     // One deep-teal board with a gold kick strip; words spaced quietly.
     var g = ctx.createLinearGradient(0, y, 0, y + 26);
-    g.addColorStop(0, flip ? '#0d2f45' : '#14506e');
-    g.addColorStop(1, flip ? '#14506e' : '#0d2f45');
+    var bc = (C.venue && C.venue.board) || '#14506e';
+    g.addColorStop(0, flip ? '#081826' : bc);
+    g.addColorStop(1, flip ? bc : '#081826');
     ctx.fillStyle = g;
     ctx.fillRect(S.left, y, S.right - S.left, 26);
     ctx.fillStyle = 'rgba(255,184,77,0.85)';
     ctx.fillRect(S.left, flip ? y : y + 23, S.right - S.left, 3);
     ctx.font = '800 13px ' + FONT;
     ctx.textAlign = 'center';
-    var w = (S.right - S.left) / BOARD_WORDS.length;
-    BOARD_WORDS.forEach(function (word, idx) {
+    var words = boardWords(state);
+    var w = (S.right - S.left) / words.length;
+    words.forEach(function (word, idx) {
       ctx.fillStyle = idx % 2 ? 'rgba(255,217,138,0.92)' : 'rgba(238,244,250,0.88)';
       ctx.fillText(word, S.left + idx * w + w / 2, y + 17);
     });
@@ -94,13 +99,24 @@
     bg.addColorStop(1, '#081826');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, 1280, 720);
     drawCrowd(ctx);
+    if (C.venue && C.venue.id === 'aurora') {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      [['rgba(60,255,170,0.20)',0],['rgba(120,90,255,0.16)',26],
+       ['rgba(60,200,255,0.14)',52]].forEach(function(rb){
+        ctx.fillStyle = rb[0]; ctx.beginPath(); ctx.moveTo(0, 58 + rb[1]);
+        for (var ax = 0; ax <= 1280; ax += 80)
+          ctx.lineTo(ax, 34 + rb[1] + Math.sin(ax / 210 + rb[1]) * 22);
+        ctx.lineTo(1280, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+      }); ctx.restore();
+    }
 
     // Ice sheet with a drop shadow onto the arena floor.
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8;
     var ice = ctx.createLinearGradient(0, S.top, 0, S.bottom);
-    ice.addColorStop(0, '#f2f8fc'); ice.addColorStop(0.5, '#d9ecf7');
-    ice.addColorStop(1, '#eaf4fa');
+    var pal = (C.venue && C.venue.ice) || ['#f2f8fc','#d9ecf7','#eaf4fa'];
+    ice.addColorStop(0, pal[0]); ice.addColorStop(0.5, pal[1]);
+    ice.addColorStop(1, pal[2]);
     roundRect(ctx, S.left, S.top, S.right - S.left, S.bottom - S.top, 14);
     ctx.fillStyle = ice; ctx.fill();
     ctx.restore();
@@ -180,8 +196,8 @@
     ctx.restore();
 
     // Clean rink boards in the margins beyond the sidelines.
-    drawBoards(ctx, S.top + 1, false);
-    drawBoards(ctx, S.bottom - 27, true);
+    drawBoards(ctx, S.top + 1, false, state);
+    drawBoards(ctx, S.bottom - 27, true, state);
 
     // Floodlight cones from the top corners.
     ctx.save();
@@ -623,11 +639,11 @@
     ctx.font = '800 24px ' + FONT; ctx.textAlign = 'left';
     ctx.fillText('Granite & Glide', 26, 36);
     ctx.fillStyle = '#9fbcd4'; ctx.font = '600 14px ' + FONT;
-    ctx.fillText('End ' + state.end + ' of ' + state.totalEnds +
-      '   ·   ' + state.stonesPerTeam + ' stones each', 26, 61);
+    ctx.fillText('End ' + state.end + ' of ' + state.totalEnds + ' · ' +
+      ((C.venue && C.venue.name) || 'AURORA SHEET'), 26, 61);
 
     // Per-end history grid.
-    drawEndGrid(ctx, state, 252, 9, 36, 31, 20, 13);
+    drawEndGrid(ctx, state, 218, 9, 34, 27, 20, 12);
 
     // Scoreboard centre (counts up after an end is scored).
     var disp = state.displayScore || state.score;
@@ -712,12 +728,12 @@
     var alpha = Math.min(1, b.t / 0.5);
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.translate(640, 172); ctx.scale(pop, pop);
-    ctx.font = '800 34px ' + FONT;
+    ctx.translate(455, 158); ctx.scale(pop, pop);
+    ctx.font = '800 30px ' + FONT;
     var titleW = ctx.measureText(b.text).width + 64;
     ctx.font = '600 15px ' + FONT;
     var subW = b.sub ? ctx.measureText(b.sub).width + 56 : 0;
-    ctx.font = '800 34px ' + FONT;
+    ctx.font = '800 30px ' + FONT;
     var w = Math.max(titleW, subW, 300);
     var h = b.sub ? 84 : 62;
     ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 5;
@@ -753,7 +769,7 @@
     ctx.fillText('End ' + state.end + ' summary', x + 24, y + 38);
     ctx.fillStyle = '#9fbcd4'; ctx.font = '600 13px ' + FONT;
     ctx.fillText('Points by end', x + 24, y + 60);
-    drawEndGrid(ctx, state, x + 24, y + 72, 44, 62, 30, 17);
+    drawEndGrid(ctx, state, x + 24, y + 72, 38, 62, 26, 15);
     var last = state.endScores[state.endScores.length - 1] || { you: 0, cpu: 0 };
     ctx.font = '700 16px ' + FONT; ctx.fillStyle = '#eef4fa';
     var verdict = last.you > last.cpu ? 'You take the end ' + last.you + '–' + last.cpu + '.'
