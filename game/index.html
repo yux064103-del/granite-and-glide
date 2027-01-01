@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Granite &amp; Glide — a curling game</title>
+<title>Granite &amp; Glide — 8 Ends, 16 Stones, 3 Ice Sheets, 1 Hammer</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -12,16 +12,24 @@
   <div id="overlay">
     <div class="panel">
       <h1>Granite <span>&amp;</span> Glide</h1>
-      <p class="tag">Four ends. One hammer. The last stone decides it all.</p>
+      <p class="tag">8 ends · 16 stones an end · 3 ice sheets · 1 hammer. The last stone decides it all.</p>
       <div class="chips">
-        <span>LAST-STONE DRAMA</span><span>HAMMER RULES</span>
+        <span>AURORA · GLACIER · MIDNIGHT ICE</span><span>HAMMER RULES</span>
         <span>SWEEPING PHYSICS</span><span>SHOT CALLER</span>
+        <span>3 NAMED RIVAL SKIPS</span>
       </div>
       <label class="diff">Opponent
         <select id="difficulty">
-          <option value="casual">Casual</option>
-          <option value="club" selected>Club</option>
-          <option value="pro">Pro</option>
+          <option value="casual">Casual — Skip Pip Anders</option>
+          <option value="club" selected>Club — Skip Mara Voss</option>
+          <option value="pro">Pro — Champion Ingrid Hale</option>
+        </select>
+      </label>
+      <label class="diff">Ice sheet
+        <select id="venue">
+          <option value="0" selected>Aurora — fast ice, big curl</option>
+          <option value="1">Glacier — heavy ice, straight stones</option>
+          <option value="2">Midnight — championship ice</option>
         </select>
       </label>
       <button id="playBtn" type="button">▶&nbsp; Play / New match</button>
